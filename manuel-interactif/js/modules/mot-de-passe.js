@@ -6,18 +6,20 @@
     return { candidates, answer: candidates.length === 1 && s.cols.some(Boolean) ? candidates[0] : null };
   };
 
-  function stage(s) {
+  function stage(s, ctx) {
     const { answer } = found(s);
     const cols = [0, 1, 2, 3, 4].map((i) => {
       const x = 33 + i * 47;
       const letter = answer ? answer[i] : s.cols[i].length === 1 ? s.cols[i] : '';
-      return `<path d="M${x + 22} 76l13 17h-26z M${x + 22} 218l13 -17h-26z" fill="#17191c"/>
-        <rect x="${x + 1}" y="104" width="43" height="86" rx="4" fill="#d8f5c8" stroke="#17191c" stroke-width="2"/>
+      return `${KT.pencil.text(x + 22, 62, String(i + 1), { angle: 0 })}
+        <path d="M${x + 22} 76l13 17h-26z M${x + 22} 218l13 -17h-26z" fill="#161616"/>
+        <rect x="${x + 1}" y="104" width="43" height="86" rx="4" fill="#ffffff" stroke="#161616" stroke-width="2"/>
         <text x="${x + 22}" y="161" text-anchor="middle" class="pass-letter ${answer ? 'is-found' : ''}" style="--d:${i * 0.13}s">${letter.toUpperCase() || '?'}</text>`;
     }).join('');
     return KT.face(`${cols}
-      <rect x="102" y="240" width="96" height="34" rx="5" fill="#ece5cf" stroke="#5d5a4c" stroke-width="2"/>
-      <text x="150" y="263" text-anchor="middle" class="word-label">VALIDER</text>`, { label: 'Mot de passe : cinq colonnes de lettres' });
+      <rect x="102" y="240" width="96" height="34" rx="5" fill="#ffffff" stroke="#161616" stroke-width="2"/>
+      <text x="150" y="263" text-anchor="middle" class="word-label">VALIDER</text>
+      ${answer && !ctx.manual ? KT.pencil.ring(150, 257, 62, 26, 0.7) : ''}`, { label: 'Mot de passe : cinq colonnes de lettres' });
   }
 
   KT.register({
@@ -25,10 +27,9 @@
     title: 'Mot de passe',
     kind: 'solve',
     hint: 'Cinq lettres avec des flèches au-dessus et en dessous',
-    ask: ['Toutes les lettres d’une colonne', 'Puis d’une autre, jusqu’à trouver'],
     thumb: () => KT.thumb('MDPXY'.split('').map((l, i) => {
       const x = 10 + i * 16;
-      return `<path d="M${x + 7} 30l5 6h-10z M${x + 7} 70l5 -6h-10z" fill="#17191c"/><rect x="${x}" y="40" width="14" height="20" fill="#d8f5c8" stroke="#17191c"/><text x="${x + 7}" y="55" text-anchor="middle" font-size="13" font-family="monospace" fill="#17191c">${l}</text>`;
+      return `<path d="M${x + 7} 30l5 6h-10z M${x + 7} 70l5 -6h-10z" fill="#161616"/><rect x="${x}" y="40" width="14" height="20" fill="#ffffff" stroke="#161616"/><text x="${x + 7}" y="55" text-anchor="middle" font-size="13" font-family="monospace" fill="#161616">${l}</text>`;
     }).join('')),
     initial: () => ({ cols: ['', '', '', '', ''] }),
     stage,
@@ -38,8 +39,7 @@
         <label>Colonne ${i + 1}
           <input type="text" inputmode="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"
             data-input="type" data-arg="${i}" data-key="col:${i}" value="${KT.esc(value.toUpperCase())}">
-        </label>`).join('')}</div>
-      <p class="hint">Chaque colonne propose 6 lettres. Deux ou trois colonnes suffisent presque toujours.</p>`,
+        </label>`).join('')}</div>`,
     verdict(s) {
       const { candidates, answer } = found(s);
       if (answer) return { tone: 'go', kicker: 'Un seul mot possible', title: `<span class="password">${answer.toUpperCase()}</span>`, body: '<p>Il compose le mot avec les flèches puis appuie sur <strong>Valider</strong>.</p>' };

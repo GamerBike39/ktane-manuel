@@ -40,23 +40,28 @@
     </svg>`;
   }
 
+  // Tant que rien n'est décrit, pas de réponse : un fil blanc nu doit être confirmé.
+  const described = (s) => !!(s.red || s.blue || s.star || s.led || s.plain);
+
   function stage(s, ctx) {
-    const r = KT.solve.complicated(s, ctx.bomb);
+    const solved = KT.solve.complicated(s, ctx.bomb);
+    const r = described(s) && !ctx.manual ? solved : { cut: undefined };
+    const marks = r.cut === true ? KT.pencil.ring(150, 161, 32, 24, 0.9) : r.cut === false ? KT.pencil.cross(149, 157, 46) : '';
     const path = 'M146 82C128 112 166 134 150 160S134 204 148 230';
     const halves = ['M146 82C128 112 166 134 150 154', 'M150 168C138 188 134 204 148 230'];
-    const paint = (d) => `<path d="${d}" fill="none" stroke="#00000055" stroke-width="17" stroke-linecap="round"/>`
+    const paint = (d) => `<path d="${d}" fill="none" stroke="#161616" stroke-width="17" stroke-linecap="round"/>`
       + `<path d="${d}" fill="none" stroke="${s.red && !s.blue ? '#e5383b' : s.blue && !s.red ? '#2f6fed' : s.red ? '#e5383b' : '#f4f3ec'}" stroke-width="13" stroke-linecap="round"/>`
       + (s.red && s.blue ? `<path d="${d}" fill="none" stroke="#2f6fed" stroke-width="13" stroke-dasharray="12 12"/>` : '');
     const wire = r.cut === true
       ? `<g class="vhalf vhalf-top">${paint(halves[0])}</g><g class="vhalf vhalf-bottom">${paint(halves[1])}</g>`
       : paint(path);
     return KT.face(`
-      <rect x="56" y="42" width="188" height="44" rx="7" fill="#33362f"/>
+      <rect x="56" y="42" width="188" height="44" rx="7" fill="#ffffff"/>
       <circle class="lamp ${s.led ? 'is-on' : ''}" cx="148" cy="64" r="13"/>
-      <rect x="56" y="222" width="188" height="60" rx="7" fill="#33362f"/>
-      <rect x="127" y="234" width="42" height="40" rx="5" fill="#ece5cf"/>
+      <rect x="56" y="222" width="188" height="60" rx="7" fill="#ffffff"/>
+      <rect x="127" y="234" width="42" height="40" rx="5" fill="#ffffff"/>
       <text x="148" y="266" text-anchor="middle" class="star">${s.star ? '★' : ''}</text>
-      ${wire}
+      ${wire}${marks}
       <text x="246" y="162" text-anchor="middle" class="face-num">n° ${s.count + 1}</text>`, { label: 'Un fil compliqué avec sa lumière et son étoile' });
   }
 
@@ -65,28 +70,30 @@
     title: 'Fils compliqués',
     kind: 'solve',
     hint: 'Fils verticaux avec lampes en haut et étoiles en bas',
-    ask: ['Fil par fil : du rouge ? du bleu ?', 'Une étoile ? La lampe est allumée ?'],
     thumb: () => KT.thumb(
-      '<rect x="12" y="20" width="66" height="14" rx="2" fill="#33362f"/><rect x="12" y="76" width="66" height="16" rx="2" fill="#33362f"/>'
-      + [[22, '#e5383b'], [38, '#2f6fed'], [54, '#f4f3ec'], [70, '#e5383b']].map(([x, c], i) => `<path d="M${x} 34C${x - 6} 48 ${x + 6} 62 ${x} 76" fill="none" stroke="${c}" stroke-width="4"/><circle cx="${x}" cy="27" r="3.5" fill="${i % 2 ? '#fff4b0' : '#777'}"/><text x="${x}" y="88" font-size="11" text-anchor="middle" fill="#fff">${i % 3 ? '' : '★'}</text>`).join(''),
+      '<rect x="12" y="20" width="66" height="14" rx="2" fill="#ffffff"/><rect x="12" y="76" width="66" height="16" rx="2" fill="#ffffff"/>'
+      + [[22, '#e5383b'], [38, '#2f6fed'], [54, '#f4f3ec'], [70, '#e5383b']].map(([x, c], i) => `<path d="M${x} 34C${x - 6} 48 ${x + 6} 62 ${x} 76" fill="none" stroke="${c}" stroke-width="4"/><circle cx="${x}" cy="27" r="3.5" fill="${i % 2 ? '#ffe14d' : '#ffffff'}"/><text x="${x}" y="88" font-size="11" text-anchor="middle">${i % 3 ? '' : '★'}</text>`).join(''),
     ),
     initial: () => ({ red: false, blue: false, star: false, led: false, count: 0 }),
     stage,
     controls: (s) => `
       <h2>Décris le fil n° ${s.count + 1}</h2>
       <div class="toggle-grid">${SETS.map((set) => KT.btn('toggle', set.id, `<i class="mark mark-${set.id}"></i>${set.label}`, { cls: 'toggle', pressed: !!s[set.id], kbd: set.kbd })).join('')}</div>
-      <p class="hint">Un fil sans rouge ni bleu est simplement blanc.</p>
-      <div class="row">${KT.btn('next', null, 'Fil suivant →', { cls: 'primary big', kbd: '⏎' })}</div>`,
+      <div class="row">
+        ${KT.btn('plain', null, 'Fil blanc, rien d’autre', { cls: 'big', pressed: !!s.plain })}
+        ${KT.btn('next', null, 'Fil suivant →', { cls: 'primary big', kbd: '⏎' })}
+      </div>`,
     verdict(s, ctx) {
+      if (!described(s)) return { tone: 'idle', kicker: `Fil n° ${s.count + 1}`, title: 'Rouge ? Bleu ? Étoile ? Lampe ?' };
       const r = KT.solve.complicated(s, ctx.bomb);
       const why = `<p class="why"><b class="letter">${r.letter}</b>${MEANING[r.letter]}</p>`;
       if (r.cut === null) return { tone: 'need', kicker: `Fil n° ${s.count + 1}`, title: 'Il me manque une info', body: why, need: r.need };
       return r.cut
-        ? { tone: 'go', kicker: `Fil n° ${s.count + 1}`, title: '✂ Coupe-le', body: why }
+        ? { tone: 'go', kicker: `Fil n° ${s.count + 1}`, title: 'Coupe-le', body: why }
         : { tone: 'stop', kicker: `Fil n° ${s.count + 1}`, title: 'Ne le coupe pas', body: why };
     },
-    extra: (s) => `<h2>Comprendre le diagramme</h2>
-      <p class="hint">Chaque ovale représente une caractéristique. La zone colorée est celle de ton fil : sa lettre donne l’ordre.</p>
+    extra: (s) => `<h2>Le diagramme</h2>
+      <p class="hint">Chaque ovale est une caractéristique. La zone surlignée est celle de ton fil : sa lettre donne l’ordre.</p>
       <div class="venn-wrap">${venn(s)}
         <ul class="venn-legend">
           ${SETS.map((set) => `<li class="${s[set.id] ? 'is-on' : ''}"><svg viewBox="0 0 60 12" aria-hidden="true"><path d="M0 6H60" class="venn-ring" stroke-width="${set.width / 2}" stroke-dasharray="${set.dash.split(' ').map((n) => n / 2).join(' ')}"/></svg>${set.label}</li>`).join('')}
@@ -94,8 +101,9 @@
         </ul>
       </div>`,
     on: {
-      toggle(s, id) { s[id] = !s[id]; },
-      next(s) { Object.assign(s, { red: false, blue: false, star: false, led: false, count: (s.count + 1) % 6 }); },
+      toggle(s, id) { s[id] = !s[id]; s.plain = false; },
+      plain(s) { Object.assign(s, { red: false, blue: false, star: false, led: false, plain: !s.plain }); },
+      next(s) { Object.assign(s, { red: false, blue: false, star: false, led: false, plain: false, count: (s.count + 1) % 6 }); },
     },
     key(e) {
       const k = e.key.toLowerCase();

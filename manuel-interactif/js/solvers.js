@@ -37,29 +37,29 @@
 
     const table = {
       3: [
-        rule('Aucun fil rouge → couper le 2ᵉ fil', count('rouge') === 0, 1),
+        rule('Aucun fil rouge → couper le 2e fil', count('rouge') === 0, 1),
         rule('Le dernier fil est blanc → couper le dernier', last === 'blanc', n - 1),
         rule('Plus d’un fil bleu → couper le dernier bleu', count('bleu') > 1, lastIndexOf('bleu')),
         rule('Sinon → couper le dernier fil', true, n - 1),
       ],
       4: [
         rule('Plus d’un rouge et n° de série impair → couper le dernier rouge', and(count('rouge') > 1, odd), lastIndexOf('rouge')),
-        rule('Dernier fil jaune et aucun rouge → couper le 1ᵉʳ', last === 'jaune' && count('rouge') === 0, 0),
-        rule('Exactement un bleu → couper le 1ᵉʳ', count('bleu') === 1, 0),
+        rule('Dernier fil jaune et aucun rouge → couper le 1er', last === 'jaune' && count('rouge') === 0, 0),
+        rule('Exactement un bleu → couper le 1er', count('bleu') === 1, 0),
         rule('Plus d’un jaune → couper le dernier', count('jaune') > 1, n - 1),
-        rule('Sinon → couper le 2ᵉ', true, 1),
+        rule('Sinon → couper le 2e', true, 1),
       ],
       5: [
-        rule('Dernier fil noir et n° de série impair → couper le 4ᵉ', and(last === 'noir', odd), 3),
-        rule('Exactement un rouge et plus d’un jaune → couper le 1ᵉʳ', count('rouge') === 1 && count('jaune') > 1, 0),
-        rule('Aucun noir → couper le 2ᵉ', count('noir') === 0, 1),
-        rule('Sinon → couper le 1ᵉʳ', true, 0),
+        rule('Dernier fil noir et n° de série impair → couper le 4e', and(last === 'noir', odd), 3),
+        rule('Exactement un rouge et plus d’un jaune → couper le 1er', count('rouge') === 1 && count('jaune') > 1, 0),
+        rule('Aucun noir → couper le 2e', count('noir') === 0, 1),
+        rule('Sinon → couper le 1er', true, 0),
       ],
       6: [
-        rule('Aucun jaune et n° de série impair → couper le 3ᵉ', and(count('jaune') === 0, odd), 2),
-        rule('Exactement un jaune et plus d’un blanc → couper le 4ᵉ', count('jaune') === 1 && count('blanc') > 1, 3),
+        rule('Aucun jaune et n° de série impair → couper le 3e', and(count('jaune') === 0, odd), 2),
+        rule('Exactement un jaune et plus d’un blanc → couper le 4e', count('jaune') === 1 && count('blanc') > 1, 3),
         rule('Aucun rouge → couper le dernier', count('rouge') === 0, n - 1),
-        rule('Sinon → couper le 4ᵉ', true, 3),
+        rule('Sinon → couper le 4e', true, 3),
       ],
     };
 

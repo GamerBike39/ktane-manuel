@@ -1,12 +1,11 @@
 // Les trois modules « demandants » : on ne les désarme pas, ils reviennent.
 (function () {
   const KT = window.KT;
-  const { COLORS } = KT.data;
 
   const needyHead = (value = '40') => `
-    <rect x="30" y="20" width="84" height="34" fill="url(#p-hazard)" stroke="#17191c"/>
-    <rect x="186" y="20" width="84" height="34" fill="url(#p-hazard)" stroke="#17191c"/>
-    <rect x="122" y="18" width="56" height="38" rx="4" fill="#14100e"/>
+    <rect x="30" y="20" width="84" height="34" fill="url(#p-hazard)" stroke="#161616"/>
+    <rect x="186" y="20" width="84" height="34" fill="url(#p-hazard)" stroke="#161616"/>
+    <rect x="122" y="18" width="56" height="38" rx="4" fill="#ffffff"/>
     <text x="150" y="46" text-anchor="middle" class="led-digits" font-size="28" data-needy>${value}</text>`;
 
   /* ------------------------------------------------------ Évacuation du gaz */
@@ -20,33 +19,33 @@
     title: 'Évacuation du gaz',
     kind: 'needy',
     hint: 'Un petit écran d’ordinateur avec les touches O et N',
-    ask: ['Lis-moi la question en entier'],
     thumb: () => KT.thumb(
-      '<rect x="14" y="28" width="72" height="42" rx="3" fill="#07140a"/><text x="50" y="53" text-anchor="middle" font-family="monospace" font-size="11" fill="#5dff8a">GAZ ?</text>'
-      + '<rect x="24" y="76" width="22" height="16" rx="2" fill="#ece5cf"/><rect x="54" y="76" width="22" height="16" rx="2" fill="#ece5cf"/><text x="35" y="88" text-anchor="middle" font-size="11" fill="#17191c">O</text><text x="65" y="88" text-anchor="middle" font-size="11" fill="#17191c">N</text>',
+      '<rect x="14" y="28" width="72" height="42" rx="3" fill="#ffffff"/><text x="50" y="53" text-anchor="middle" font-size="13">GAZ ?</text>'
+      + '<rect x="24" y="76" width="22" height="16" rx="2" fill="#ffffff"/><rect x="54" y="76" width="22" height="16" rx="2" fill="#ffffff"/><text x="35" y="88" text-anchor="middle" font-size="11" fill="#161616">O</text><text x="65" y="88" text-anchor="middle" font-size="11" fill="#161616">N</text>',
       { needy: true },
     ),
     initial: () => ({ q: null }),
-    stage(s) {
+    stage(s, ctx) {
       const q = s.q ? QUESTIONS[s.q] : null;
-      const key = (x, letter) => `<g class="word-key ${q?.key === letter ? 'is-read' : ''}"><rect x="${x}" y="236" width="64" height="44" rx="6" fill="#ece5cf" stroke="#5d5a4c" stroke-width="2"/><text x="${x + 32}" y="266" text-anchor="middle" class="word-label" font-size="22">${letter}</text></g>`;
+      const key = (x, letter) => `<g class="word-key ${q?.key === letter ? 'is-read' : ''}"><rect x="${x}" y="236" width="64" height="44" rx="6" fill="#ffffff" stroke="#161616" stroke-width="2"/><text x="${x + 32}" y="266" text-anchor="middle" font-size="22">${letter}</text></g>`;
+      const marks = ctx.manual ? '' : q ? KT.pencil.ring(q.key === 'O' ? 104 : 196, 258, 42, 30) : KT.pencil.ring(150, 138, 110, 34);
       return KT.face(`${needyHead()}
-        <rect x="30" y="68" width="240" height="154" rx="10" fill="#07140a" stroke="#4e5149" stroke-width="3"/>
+        <rect x="30" y="68" width="240" height="154" rx="10" fill="#ffffff" stroke="#161616" stroke-width="3"/>
         <text x="150" y="140" text-anchor="middle" class="crt">${q ? q.text : '_'}</text>
         <text x="150" y="180" text-anchor="middle" class="crt crt-dim">O / N</text>
-        ${key(72, 'O')}${key(164, 'N')}`, { needy: true, label: 'Écran d’évacuation du gaz' });
+        ${key(72, 'O')}${key(164, 'N')}${marks}`, { needy: true, label: 'Écran d’évacuation du gaz' });
     },
     controls: (s) => `<h2>Que demande l’ordinateur ?</h2><div class="row">
       ${KT.btn('ask', 'gaz', 'Évacuer le gaz ?', { cls: 'big', pressed: s.q === 'gaz' })}
-      ${KT.btn('ask', 'boom', 'Exploser / détoner ?', { cls: 'big', pressed: s.q === 'boom' })}</div>
-      <p class="hint">La notice dit simplement de répondre aux questions. Les deux questions ci-dessus sont une astuce de joueurs, ajoutée à cette version.</p>`,
+      ${KT.btn('ask', 'boom', 'Exploser / détoner ?', { cls: 'big', pressed: s.q === 'boom' })}</div>`,
     verdict(s) {
       if (!s.q) return { tone: 'idle', kicker: 'Module demandant', title: 'Réponds à la question' };
       const q = QUESTIONS[s.q];
       return { tone: 'go', kicker: q.text, title: `Appuie sur <span class="digit">${q.key}</span> (${q.say})` };
     },
     on: { ask(s, q) { s.q = q; } },
-    rules: () => `<p>Répondez à la question de l’ordinateur avec <strong>O</strong> (oui) ou <strong>N</strong> (non) avant la fin de son compte à rebours. Lisez bien : répondre trop vite est le vrai piège.</p>`,
+    rules: () => `<p>Répondez à la question de l’ordinateur avec <strong>O</strong> (oui) ou <strong>N</strong> (non) avant la fin de son compte à rebours. Lisez bien : répondre trop vite est le vrai piège.</p>
+      <p class="hint">La notice dit seulement de répondre aux questions. Les deux questions proposées ici sont une astuce de joueurs, ajoutée à cette version.</p>`,
     demo: [
       { say: 'Le module sonne et son compte à rebours démarre.', state: { q: null } },
       { say: '« Évacuer le gaz ? » Oui, on évacue.', state: { q: 'gaz' } },
@@ -60,27 +59,26 @@
     title: 'Condensateur',
     kind: 'needy',
     hint: 'Une jauge qui monte et un levier',
-    ask: ['La jauge est-elle haute ?'],
     thumb: () => KT.thumb(
-      '<rect x="18" y="26" width="14" height="64" fill="#17191c"/><rect x="20" y="58" width="10" height="30" fill="#f7c600"/>'
-      + '<rect x="66" y="28" width="14" height="62" rx="3" fill="#33362f"/><rect x="60" y="36" width="26" height="10" rx="3" fill="#e5383b"/>',
+      '<rect x="18" y="26" width="14" height="64" fill="#ffffff"/><rect x="20" y="58" width="10" height="30" fill="#f7c600"/>'
+      + '<rect x="66" y="28" width="14" height="62" rx="3" fill="#ffffff"/><rect x="60" y="36" width="26" height="10" rx="3" fill="#e5383b"/>',
       { needy: true },
     ),
     initial: () => ({}),
-    stage: () => KT.face(`${needyHead()}
-      <rect x="52" y="74" width="48" height="206" rx="6" fill="#17191c"/>
+    stage: (s, ctx) => KT.face(`${needyHead()}
+      <rect x="52" y="74" width="48" height="206" rx="6" fill="#ffffff"/>
       <rect class="charge" data-charge x="58" y="274" width="36" height="0" fill="#f7c600"/>
-      ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M104 ${90 + i * 30}h14" stroke="#17191c" stroke-width="3"/>`).join('')}
-      <rect x="204" y="82" width="36" height="190" rx="9" fill="#33362f"/>
+      ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M104 ${90 + i * 30}h14" stroke="#161616" stroke-width="3"/>`).join('')}
+      <rect x="204" y="82" width="36" height="190" rx="9" fill="#ffffff"/>
       <g class="lever" data-lever data-hold role="button" tabindex="0" aria-label="Levier : maintenir pour décharger">
-        <rect x="186" y="90" width="72" height="34" rx="10" fill="#e5383b" stroke="#7c1d1f" stroke-width="3"/>
+        <rect x="186" y="90" width="72" height="34" rx="10" fill="#e5383b" stroke="#161616" stroke-width="3"/>
         <path d="M200 102h44 M200 112h44" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
       </g>
-      <text x="152" y="188" text-anchor="middle" class="face-num" data-percent>0 %</text>`, { needy: true, label: 'Condensateur et levier de décharge' }),
-    controls: () => `<h2>Essaie : maintiens le levier</h2>
-      <div class="row"><button type="button" class="btn big primary" data-hold data-key="hold">Maintenir le levier en bas</button></div>
-      <p class="hint">Simulation : à la souris, au doigt, ou avec la barre d’espace.</p>`,
-    verdict: () => ({ tone: 'go', kicker: 'Module demandant', title: 'Maintiens le levier en bas', body: '<p>Quelques secondes suffisent. Pensez-y avant que la jauge soit pleine.</p>' }),
+      <text x="152" y="188" text-anchor="middle" class="face-num" data-percent>0 %</text>
+      ${ctx.manual ? '' : KT.pencil.text(152, 122, 'tiens-le') + KT.pencil.arrow(272, 96, 272, 252, -0.05)}`, { needy: true, label: 'Condensateur et levier de décharge' }),
+    // Rien à saisir : le levier du dessin se manipule directement.
+    controls: () => '',
+    verdict: () => ({ tone: 'go', title: 'Maintiens le levier en bas', body: '<p>Quelques secondes suffisent, avant que la jauge soit pleine.</p>' }),
     on: {},
     // Petite simulation : la charge monte seule, le levier la fait redescendre.
     mounted(root, s, ctx) {
@@ -126,7 +124,16 @@
   const POS = { haut: 0, droite: 1, bas: 2, gauche: 3 };
   const LED_X = [38, 74, 110, 190, 226, 262];
 
-  function knobStage(s) {
+  // Arc au crayon, autour de la molette, qui aboutit au côté visé.
+  const turnMark = (turn) => {
+    const at = (deg) => [150 + 80 * Math.sin((deg * Math.PI) / 180), 134 - 80 * Math.cos((deg * Math.PI) / 180)].map(Math.round);
+    const end = turn * 90;
+    const [from, to, barbOut, barbIn] = [at(end - 62), at(end), at(end - 13), at(end - 9)];
+    const out = (point, k) => [150 + (point[0] - 150) * k, 134 + (point[1] - 134) * k].map(Math.round);
+    return KT.pencil.line(`M${from}A80 80 0 0 1 ${to}`) + KT.pencil.line(`M${out(barbOut, 1.12)}L${to}L${out(barbIn, 0.86)}`, 0.3);
+  };
+
+  function knobStage(s, ctx) {
     const r = KT.solve.knob(s.lights, s.complete);
     const turn = r.status === 'answer' ? (POS[r.pos] + s.label) % 4 : null;
     const check = r.status === 'more' ? r.check : [];
@@ -138,12 +145,12 @@
         <circle cx="${x}" cy="${y}" r="16" fill="transparent"/><circle class="bulb" cx="${x}" cy="${y}" r="11"/></g>`;
     }).join('');
     return KT.face(`${needyHead('25')}
-      <circle cx="150" cy="134" r="68" fill="#ece5cf" stroke="#5d5a4c" stroke-width="3"/>
+      <circle cx="150" cy="134" r="68" fill="#ffffff" stroke="#161616" stroke-width="3"/>
       <text x="${labelAt[0]}" y="${labelAt[1]}" text-anchor="middle" class="knob-label" transform="rotate(${s.label * 90} ${labelAt[0]} ${labelAt[1] - 5})">HAUT</text>
       <g class="knob-turn" style="transform:rotate(${(turn ?? s.label) * 90}deg)">
-        <circle cx="150" cy="134" r="34" fill="#34372f"/>
-        <path d="M150 80l15 30h-30z" fill="${turn === null ? '#7c8074' : '#e5383b'}"/>
-      </g>${leds}`, { needy: true, label: 'Molette et ses douze lumières' });
+        <circle cx="150" cy="134" r="34" fill="#161616"/>
+        <path d="M150 80l15 30h-30z" fill="${turn === null ? '#8d887c' : '#e5383b'}"/>
+      </g>${leds}${turn === null || ctx.manual ? '' : turnMark(turn)}`, { needy: true, label: 'Molette et ses douze lumières' });
   }
 
   KT.register({
@@ -151,16 +158,14 @@
     title: 'Molette',
     kind: 'needy',
     hint: 'Un bouton rotatif entouré de douze petites lumières',
-    ask: ['Quelles lumières sont allumées ?', 'De quel côté est écrit HAUT ?'],
     thumb: () => KT.thumb(
-      '<circle cx="50" cy="48" r="22" fill="#ece5cf" stroke="#5d5a4c"/><circle cx="50" cy="48" r="10" fill="#34372f"/><path d="M50 30l6 12h-12z" fill="#34372f"/>'
-      + [18, 29, 40, 60, 71, 82].map((x, i) => `<circle cx="${x}" cy="78" r="3.6" fill="${i % 2 ? '#35d07f' : '#4b4f46'}"/><circle cx="${x}" cy="89" r="3.6" fill="${i % 3 ? '#4b4f46' : '#35d07f'}"/>`).join(''),
+      '<circle cx="50" cy="48" r="22" fill="#ffffff" stroke="#161616"/><circle cx="50" cy="48" r="10" fill="#161616"/><path d="M50 30l6 12h-12z" fill="#161616"/>'
+      + [18, 29, 40, 60, 71, 82].map((x, i) => `<circle cx="${x}" cy="78" r="3.6" fill="${i % 2 ? '#2fb457' : '#ffffff'}"/><circle cx="${x}" cy="89" r="3.6" fill="${i % 3 ? '#ffffff' : '#2fb457'}"/>`).join(''),
       { needy: true },
     ),
     initial: () => ({ lights: Array(12).fill(false), label: 0, complete: false }),
     stage: knobStage,
-    controls: (s) => `<h2>Touche les lumières allumées sur la réplique</h2>
-      <p class="hint">Deux rangées de six, en deux groupes de trois colonnes.</p>
+    controls: (s) => `<h2>Touche sur le dessin les lumières allumées</h2>
       <h2>Où est écrit « HAUT » sur la molette ?</h2>
       <div class="row">${SIDES.map((side, i) => KT.btn('side', i, `${ARROWS[i]} ${KT.cap(side)}`, { cls: 'big', pressed: s.label === i })).join('')}</div>
       <div class="row">${KT.btn('clear', null, 'Éteindre tout (nouvelle activation)', { cls: 'ghost', disabled: !s.lights.some(Boolean) })}</div>`,
@@ -199,6 +204,4 @@
       { say: 'Si « HAUT » est écrit à droite, tout pivote d’un quart de tour : la pointe va vers le haut.', state: { lights: [false, false, false, false, true, false, true, false, false, true, true, true], label: 1 } },
     ],
   });
-
-  KT.needyColors = COLORS;
 })();

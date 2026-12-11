@@ -6,15 +6,26 @@
   const ORDER = ['rouge', 'bleu', 'vert', 'jaune'];
   const TONES = { rouge: 330, bleu: 415, vert: 262, jaune: 523 };
 
-  const stage = () => KT.face(`
-      <circle cx="150" cy="150" r="126" fill="#2b2e28"/>
+  // Au crayon, sur chaque losange : les rangs auxquels il faut appuyer dessus.
+  const ranks = (s, ctx) => {
+    const r = KT.solve.simon(s.flashes, ctx.bomb);
+    if (ctx.manual || r.status !== 'answer') return '';
+    return Object.entries(PADS).map(([c, [x, y]]) => {
+      const list = r.presses.map((p, i) => (p === c ? i + 1 : 0)).filter(Boolean);
+      return list.length ? KT.pencil.text(x, y + 35, list.join(' '), { size: 32 }) : '';
+    }).join('');
+  };
+
+  const stage = (s, ctx) => KT.face(`
+      <circle cx="150" cy="150" r="126" fill="#ffffff"/>
       ${Object.entries(PADS).map(([c, [x, y]]) => `
         <g class="pad" data-pad="${c}" style="--c:${COLORS[c].hex}">
           <rect x="${x - 39}" y="${y - 39}" width="78" height="78" rx="9" transform="rotate(45 ${x} ${y})" fill="${COLORS[c].hex}"/>
           <text x="${x}" y="${y + 6}" text-anchor="middle" class="pad-name">${COLORS[c].label}</text>
         </g>`).join('')}
-      <circle cx="150" cy="150" r="17" fill="#14100e"/>
-      <text x="150" y="157" text-anchor="middle" class="led-digits" font-size="20" data-step></text>`,
+      <circle cx="150" cy="150" r="17" fill="#ffffff"/>
+      <text x="150" y="157" text-anchor="middle" class="led-digits" font-size="20" data-step></text>
+      ${ranks(s, ctx)}`,
   { label: 'Simon : quatre losanges colorés' });
 
   KT.register({
@@ -22,18 +33,16 @@
     title: 'Simon',
     kind: 'solve',
     hint: 'Quatre losanges de couleur qui clignotent',
-    ask: ['Quelle couleur clignote ?', 'Voyelle dans le n° de série', 'Nombre d’erreurs'],
     thumb: () => KT.thumb([['#2f6fed', 50, 34], ['#e5383b', 30, 54], ['#1fae5b', 50, 74], ['#f7c600', 70, 54]]
       .map(([c, x, y]) => `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" rx="3" transform="rotate(45 ${x} ${y})" fill="${c}"/>`).join('')),
     initial: () => ({ flashes: [] }),
     stage,
     controls: (s, ctx) => `
-      <h2>Il voit un flash : ajoute la couleur</h2>
+      <h2>La <em>nouvelle</em> couleur qui clignote</h2>
       <div class="row simon-input">${ORDER.map((c, i) => KT.btn('add', c, `${KT.swatch(c)}${COLORS[c].label}`, { cls: 'big', kbd: i + 1 })).join('')}</div>
-      <p class="hint">La séquence s’allonge à chaque manche : ajoute seulement la <strong>nouvelle</strong> couleur.</p>
-      <div class="row">
-        ${KT.btn('undo', null, 'Retirer le dernier', { cls: 'ghost', disabled: !s.flashes.length, kbd: '⌫' })}
-        <span class="strike-note">Erreurs sur la bombe : <b>${ctx.bomb.strikes}</b> <small>(à régler dans la fiche bombe)</small></span>
+      <div class="row">${KT.btn('undo', null, 'Retirer le dernier', { cls: 'ghost', disabled: !s.flashes.length, kbd: '⌫' })}</div>
+      <div class="row strikes" role="group" aria-label="Erreurs sur la bombe"><span>Erreurs</span>
+        <div class="seg">${['0', 'X', 'XX'].map((mark, n) => `<button type="button" data-bomb="strikes" data-val="${n}" data-key="strikes:${n}" aria-pressed="${ctx.bomb.strikes === n}" aria-label="${n} erreur${n > 1 ? 's' : ''}">${mark}</button>`).join('')}</div>
       </div>
       ${s.flashes.length ? `<ol class="flash-list">${s.flashes.map((c) => `<li>${KT.swatch(c)}${COLORS[c].label}</li>`).join('')}</ol>` : ''}`,
     verdict(s, ctx) {

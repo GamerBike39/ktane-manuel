@@ -1,4 +1,4 @@
-// Coquille de l'application : état, navigation, fiche bombe, page module et démos.
+// Coquille de l'application : état, navigation, fiche bombe, page module et exemples joués.
 (function () {
   const KT = window.KT;
   const STORE_KEY = 'ktane-notice-v1';
@@ -31,10 +31,9 @@
 
   const view = $('#view');
   let mod = null; // module affiché
-  let demo = null; // { index, playing, timer }
+  let demo = null; // exemple joué : { index }
   let timers = [];
   let intervals = [];
-  let stopChat = () => {};
 
   const clearTimers = () => {
     timers.forEach(clearTimeout);
@@ -62,7 +61,8 @@
   const context = (bomb) => ({
     bomb,
     demo: !!demo,
-    manual: isManual(),
+    // En « Manuel pur », le dessin reste vierge : aucune annotation.
+    manual: isManual() && !demo,
     motion: store.prefs.motion,
     after: (ms, fn) => timers.push(setTimeout(fn, ms)),
     every: (ms, fn) => intervals.push(setInterval(fn, ms)),
@@ -88,7 +88,7 @@
 
     const yes = (v) => (v ? 'oui' : 'non');
     const facts = [
-      b.serial && `Série ${b.serial}`,
+      b.serial,
       b.serialOdd !== null && (b.serialOdd ? 'impair' : 'pair'),
       b.vowel !== null && `voyelle ${yes(b.vowel)}`,
       b.batteries !== null && `${b.batteries} pile${b.batteries > 1 ? 's' : ''}`,
@@ -98,8 +98,7 @@
     ].filter(Boolean);
     $('#sheet-summary').innerHTML = facts.length
       ? facts.map((f) => `<span>${KT.esc(f)}</span>`).join('')
-      : '<em>à remplir au début de la partie</em>';
-    document.body.classList.toggle('has-strikes', b.strikes > 0);
+      : '<em>à remplir au début</em>';
   }
 
   function setBomb(patch) {
@@ -122,6 +121,7 @@
   });
 
   /* --------------------------------------------------------- Page module */
+  // En partie : le dessin, la saisie, la réponse. Tout le reste est replié dessous.
   const moduleSkeleton = (m) => {
     const list = KT.modules;
     const i = list.indexOf(m);
@@ -130,35 +130,32 @@
     return `
     <article class="module-page" data-module="${m.id}">
       <header class="mod-head">
-        <a class="back" href="#/">← La bombe</a>
         <h1 tabindex="-1">${m.title}</h1>
         <div class="head-actions">
-          <button type="button" class="btn primary" data-demo="start">▶ Démo animée</button>
+          ${m.kind === 'needy' ? '<span class="needy-badge">il reviendra</span>' : ''}
           <button type="button" class="btn ghost assist-only" data-reset-module>Effacer</button>
-          ${m.kind === 'solve' ? `<button type="button" class="btn solved-btn assist-only" data-solve="${m.id}" aria-pressed="${!!store.solved[m.id]}">Désarmé</button>` : '<span class="needy-badge">Demandant</span>'}
+          ${m.kind === 'solve' ? `<button type="button" class="btn solved-btn assist-only" data-solve="${m.id}" aria-pressed="${!!store.solved[m.id]}">Désarmé</button>` : ''}
         </div>
       </header>
-      <ul class="ask" aria-label="À demander au désamorceur">${m.ask.map((q) => `<li>${q}</li>`).join('')}</ul>
-      <div class="demo-bar" hidden role="region" aria-label="Démo animée">
-        <span class="demo-badge">Démo</span>
+      <div class="demo-bar" hidden role="region" aria-label="Exemple joué">
         <p class="demo-say" aria-live="polite"></p>
+        <span class="demo-step"></span>
         <div class="demo-controls">
-          <button type="button" class="btn small" data-demo="prev" aria-label="Étape précédente">◀</button>
-          <button type="button" class="btn small" data-demo="toggle">Pause</button>
-          <button type="button" class="btn small" data-demo="next" aria-label="Étape suivante">▶</button>
-          <button type="button" class="btn small ghost" data-demo="stop">Quitter</button>
+          <button type="button" class="btn small" data-demo="prev" aria-label="Étape précédente">←</button>
+          <button type="button" class="btn small primary" data-demo="next">Suite</button>
+          <button type="button" class="btn small ghost" data-demo="stop">Fermer</button>
         </div>
-        <span class="demo-progress"><i></i></span>
       </div>
       <div class="mod-grid">
-        <section class="zone-stage" aria-label="Réplique du module"></section>
+        <section class="zone-stage" aria-label="Dessin du module"></section>
         <section class="zone-controls" aria-label="Saisie"></section>
         <section class="zone-verdict" aria-label="Réponse" aria-live="polite"></section>
       </div>
-      <section class="zone-extra"></section>
-      <details class="rules" ${isManual() ? 'open' : ''}>
-        <summary>La règle complète</summary>
+      <details class="notice" ${isManual() ? 'open' : ''}>
+        <summary>La page de la notice</summary>
         <div class="rules-body">${m.rules()}</div>
+        <div class="zone-extra"></div>
+        <p><button type="button" class="btn ghost" data-demo="start">Voir un exemple joué</button></p>
       </details>
       <nav class="prev-next" aria-label="Autres modules">
         <a href="#/module/${prev.id}">← ${prev.title}</a>
@@ -180,8 +177,8 @@
       ${v.body || ''}
       ${(v.need || []).map(needBlock).join('')}
     </div>
-    ${v.trace?.length ? `<details class="trace" ${matchMedia('(min-width: 820px)').matches ? 'open' : ''}>
-      <summary>Le raisonnement</summary>
+    ${v.trace?.length ? `<details class="trace">
+      <summary>Pourquoi ?</summary>
       <ol>${v.trace.map((t) => `<li class="is-${t.state}">${t.text}</li>`).join('')}</ol></details>` : ''}`;
 
   function update(full = false) {
@@ -189,6 +186,7 @@
     if (!page) return;
     clearTimers();
     const focusKey = page.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    const traceOpen = $('.trace', page)?.open;
     const { state, bomb } = current();
     const ctx = context(bomb);
 
@@ -197,6 +195,7 @@
     if (full || !mod.staticControls || !controls.firstElementChild) controls.innerHTML = mod.controls(state, ctx);
     controls.inert = !!demo;
     $('.zone-verdict', page).innerHTML = verdictHTML(mod.verdict(state, ctx));
+    if (traceOpen && $('.trace', page)) $('.trace', page).open = true;
     const extra = $('.zone-extra', page);
     extra.innerHTML = mod.extra ? mod.extra(state, ctx) : '';
     extra.hidden = !extra.innerHTML;
@@ -217,49 +216,34 @@
     update();
   }
 
-  /* ---------------------------------------------------------------- Démos */
+  /* --------------------------------------------------------- Exemple joué */
+  // Il avance au rythme du lecteur et ne s'ouvre jamais tout seul en pleine partie.
   function showDemo() {
     const page = $('.module-page', view);
     const bar = $('.demo-bar', page);
-    clearTimeout(demo?.timer);
     page.classList.toggle('is-demo', !!demo);
     bar.hidden = !demo;
     update(true);
     if (!demo) return;
-    const step = mod.demo[demo.index];
     const last = demo.index === mod.demo.length - 1;
-    $('.demo-say', bar).textContent = step.say;
-    $('[data-demo="toggle"]', bar).textContent = demo.playing && !last ? 'Pause' : last ? 'Rejouer' : 'Lecture';
+    $('.demo-say', bar).textContent = mod.demo[demo.index].say;
+    $('.demo-step', bar).textContent = `${demo.index + 1} / ${mod.demo.length}`;
     $('[data-demo="prev"]', bar).disabled = demo.index === 0;
-    $('[data-demo="next"]', bar).disabled = last;
-    $('.demo-progress i', bar).style.width = `${((demo.index + 1) / mod.demo.length) * 100}%`;
-    if (demo.playing && !last) {
-      demo.timer = setTimeout(() => { demo.index += 1; showDemo(); }, 2600 + step.say.length * 38);
-    }
+    $('[data-demo="next"]', bar).textContent = last ? 'Terminer' : 'Suite';
   }
 
   function demoAction(action) {
     if (action === 'start') {
-      demo = { index: 0, playing: store.prefs.motion };
+      demo = { index: 0 };
       showDemo();
-      $('.demo-bar', view).scrollIntoView({ block: 'nearest', behavior: store.prefs.motion ? 'smooth' : 'auto' });
+      window.scrollTo({ top: 0 });
+      $('[data-demo="next"]', view).focus({ preventScroll: true });
       return;
     }
     if (!demo) return;
-    if (action === 'stop') {
-      clearTimeout(demo.timer);
-      demo = null;
-    } else if (action === 'prev') {
-      demo.index = Math.max(0, demo.index - 1);
-      demo.playing = false;
-    } else if (action === 'next') {
-      demo.index = Math.min(mod.demo.length - 1, demo.index + 1);
-      demo.playing = false;
-    } else if (demo.index === mod.demo.length - 1) {
-      demo = { index: 0, playing: true };
-    } else {
-      demo.playing = !demo.playing;
-    }
+    if (action === 'prev') demo.index = Math.max(0, demo.index - 1);
+    else if (action === 'next' && demo.index < mod.demo.length - 1) demo.index += 1;
+    else demo = null;
     showDemo();
   }
 
@@ -268,35 +252,38 @@
 
   function renderRoute() {
     clearTimers();
-    clearTimeout(demo?.timer);
-    stopChat();
     demo = null;
     const hash = location.hash.slice(1) || '/';
-    const match = hash.match(/^\/module\/([\w-]+)/);
+    const match = hash.match(/^\/module\/([\w-]+)(\/exemple)?/);
     const next = match ? KT.modules.find((m) => m.id === match[1]) : null;
     const leaving = mod?.id;
     mod = next || null;
 
-    const name = mod ? 'module' : hash === '/annexes' ? 'annexes' : 'home';
+    const name = mod ? 'module' : hash === '/annexes' ? 'annexes' : hash === '/guide' ? 'guide' : 'home';
     document.body.dataset.page = name;
     $$('[data-nav]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.nav === name));
-    document.title = `${mod ? mod.title : name === 'annexes' ? 'Annexes' : 'Manuel de désamorçage'} · KTaNE`;
+    document.title = `${mod ? mod.title : { annexes: 'Annexes', guide: 'Avant de jouer', home: 'Manuel de désamorçage' }[name]} · KTaNE`;
 
     if (mod) {
       view.innerHTML = moduleSkeleton(mod);
-      update(true);
+      if (match[2]) {
+        demo = { index: 0 };
+        showDemo();
+      } else {
+        update(true);
+      }
       previousModule = mod.id;
-    } else if (name === 'annexes') {
-      view.innerHTML = KT.pages.annexes();
-    } else {
+    } else if (name === 'home') {
       view.innerHTML = KT.pages.home(store.solved);
-      stopChat = KT.pages.chat(view, store.prefs.motion);
       const art = view.querySelector(`[data-tile="${leaving || previousModule}"] .tile-art`);
       if (art && leaving) art.style.viewTransitionName = 'module-art';
+    } else {
+      view.innerHTML = KT.pages[name]();
     }
   }
 
   function navigate() {
+    $('#menu').hidePopover?.();
     const focusHeading = () => $('h1', view)?.focus({ preventScroll: true });
     const apply = () => {
       renderRoute();
@@ -336,8 +323,9 @@
     if (outcome === 'reset') return dialog.close();
     const result = $('.end-result', dialog);
     const won = outcome === 'defused';
-    $('img', result).src = `assets/art/${won ? 'defused' : 'boom'}.webp`;
-    $('h2', result).textContent = won ? 'Bombe désamorcée !' : 'Boum.';
+    result.classList.toggle('is-won', won);
+    result.classList.toggle('is-lost', !won);
+    $('h2', result).textContent = won ? 'Désamorcée !' : 'Boum !';
     $('p', result).textContent = `Désamorcées : ${store.stats.defused} · Explosées : ${store.stats.exploded}`;
     $('.end-choose', dialog).hidden = true;
     result.hidden = false;
@@ -348,7 +336,7 @@
   const BOOLEAN = { true: true, false: false };
 
   document.addEventListener('click', (e) => {
-    const target = e.target.closest('[data-act], [data-bomb], [data-battery], [data-solve], [data-demo], [data-reset-module], [data-mode-set], [data-pref], [data-open-end], [data-end], [data-scroll], [data-tile], [data-skip]');
+    const target = e.target.closest('[data-act], [data-bomb], [data-battery], [data-solve], [data-demo], [data-reset-module], [data-mode-set], [data-pref], [data-open-end], [data-end], [data-tile], [data-skip]');
     if (!target) return;
     const d = target.dataset;
 
@@ -392,13 +380,12 @@
       paintPrefs();
       renderRoute();
     } else if (d.openEnd !== undefined) {
+      $('#menu').hidePopover?.();
       $('.end-choose', dialog).hidden = false;
       $('.end-result', dialog).hidden = true;
       dialog.showModal();
     } else if (d.end) {
       endGame(d.end);
-    } else if (d.scroll) {
-      document.getElementById(d.scroll)?.scrollIntoView({ behavior: store.prefs.motion ? 'smooth' : 'auto', block: 'start' });
     }
   });
 
@@ -423,6 +410,7 @@
     }
     if (el.matches('input, textarea, select')) return;
     if (e.key === 'Escape') {
+      if ($('#menu').matches(':popover-open')) return;
       if (demo) demoAction('stop');
       else if (location.hash && location.hash !== '#/') location.hash = '#/';
       return;

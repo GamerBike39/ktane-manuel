@@ -13,22 +13,26 @@
     return { candidates, started, answer: started && candidates.length === 1 ? candidates[0] : null };
   };
 
-  function stage(s) {
-    const { answer } = analyse(s);
+  function stage(s, ctx) {
+    const { answer, started } = analyse(s);
+    // Au crayon : la lampe à regarder, puis la fréquence à régler et le bouton TX.
+    let marks = '';
+    if (!ctx.manual && answer) marks = KT.pencil.ring(150, 204, 90, 30) + KT.pencil.ring(150, 272, 46, 19, 0.45);
+    else if (!ctx.manual && !started) marks = KT.pencil.ring(130, 66, 52, 46);
     const freq = answer ? Number(answer[1]) : null;
     const needle = freq ? 52 + ((freq - 3.5) / 0.1) * 196 : 52;
-    const ticks = Array.from({ length: 11 }, (_, i) => `<path d="M${52 + i * 19.6} 138v${i % 5 ? 8 : 14}" stroke="#17191c" stroke-width="2"/>`).join('');
+    const ticks = Array.from({ length: 11 }, (_, i) => `<path d="M${52 + i * 19.6} 138v${i % 5 ? 8 : 14}" stroke="#161616" stroke-width="2"/>`).join('');
     return KT.face(`
       <circle class="lamp" data-lamp cx="130" cy="66" r="30"/>
-      <circle cx="130" cy="66" r="34" fill="none" stroke="#4e5149" stroke-width="7"/>
-      <rect x="30" y="116" width="240" height="132" rx="8" fill="#b7bab0" stroke="#4e5149" stroke-width="2"/>
-      <path d="M52 138H248" stroke="#17191c" stroke-width="2"/>${ticks}
+      <circle cx="130" cy="66" r="34" fill="none" stroke="#161616" stroke-width="7"/>
+      <rect x="30" y="116" width="240" height="132" rx="8" fill="#ffffff" stroke="#161616" stroke-width="2"/>
+      <path d="M52 138H248" stroke="#161616" stroke-width="2"/>${ticks}
       <rect class="needle" x="${needle - 3}" y="128" width="6" height="34" fill="#e5383b" style="transform-origin:${needle}px 145px"/>
-      <rect x="72" y="180" width="156" height="48" rx="4" fill="#14100e"/>
+      <rect x="72" y="180" width="156" height="48" rx="4" fill="#ffffff"/>
       <text x="150" y="213" text-anchor="middle" class="led-digits" font-size="27">${answer ? answer[1] : '3.---'} <tspan font-size="14">MHz</tspan></text>
-      <path d="M62 188L40 204L62 220Z M238 188L260 204L238 220Z" fill="#17191c"/>
-      <rect x="116" y="258" width="68" height="28" rx="4" fill="#ece5cf" stroke="#4e5149" stroke-width="2"/>
-      <text x="150" y="278" text-anchor="middle" class="word-label">TX</text>`, { label: 'Code Morse : lampe clignotante et réglage de fréquence' });
+      <path d="M62 188L40 204L62 220Z M238 188L260 204L238 220Z" fill="#161616"/>
+      <rect x="116" y="258" width="68" height="28" rx="4" fill="#ffffff" stroke="#161616" stroke-width="2"/>
+      <text x="150" y="278" text-anchor="middle" class="word-label">TX</text>${marks}`, { label: 'Code Morse : lampe clignotante et réglage de fréquence' });
   }
 
   KT.register({
@@ -36,10 +40,9 @@
     title: 'Code Morse',
     kind: 'solve',
     hint: 'Une lampe qui clignote et une fréquence radio',
-    ask: ['Court ou long ? Lettre par lettre', 'Signale les pauses'],
     thumb: () => KT.thumb(
-      '<circle cx="42" cy="28" r="12" fill="#f7c600"/><rect x="12" y="48" width="76" height="30" rx="3" fill="#b7bab0" stroke="#4e5149"/>'
-      + '<path d="M18 55H82" stroke="#17191c"/><rect x="40" y="50" width="3" height="11" fill="#e5383b"/><rect x="28" y="63" width="44" height="12" fill="#14100e"/>',
+      '<circle cx="42" cy="28" r="12" fill="#f7c600"/><rect x="12" y="48" width="76" height="30" rx="3" fill="#ffffff" stroke="#161616"/>'
+      + '<path d="M18 55H82" stroke="#161616"/><rect x="40" y="50" width="3" height="11" fill="#e5383b"/><rect x="28" y="63" width="44" height="12" fill="#ffffff"/>',
     ),
     initial: () => ({ letters: [], partial: '', preview: null }),
     stage,
@@ -57,7 +60,7 @@
         <div class="tape" aria-live="polite">
           ${s.letters.map((l, i) => `<span class="tape-letter"><b>${l}</b>${bars(s.partials?.[i] || morse[l] || '')}</span>`).join('')}
           ${s.partial ? `<span class="tape-letter is-current"><b>${KT.solve.decodeMorse(s.partial) || '?'}</b>${bars(s.partial)}</span>` : ''}
-          ${started ? '' : '<span class="hint">Tu peux commencer à n’importe quelle lettre du mot : le signal boucle.</span>'}
+          ${started ? '' : '<span class="hint">Commencez à n’importe quelle lettre.</span>'}
         </div>
         <h2>Mots possibles <small>touche un mot pour le voir clignoter</small></h2>
         <div class="morse-words">${morseWords.map(([w, f]) => KT.btn('preview', w, `<b>${w}</b><span>${f}</span>`, {

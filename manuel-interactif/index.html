@@ -3,59 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#101214">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#fcfbf7">
   <title>Manuel de désamorçage · Keep Talking and Nobody Explodes</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191d21'/%3E%3Ccircle cx='15' cy='19' r='9' fill='%23ffb000'/%3E%3Cpath d='M20 12l4-4 2 2-4 4z' fill='%23e9e6df'/%3E%3Ccircle cx='26' cy='6' r='3' fill='%23ff453a'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fcfbf7'/%3E%3Ccircle cx='14' cy='19' r='10' fill='%2317171a'/%3E%3Cpath d='M19 12c2-6 6-7 9-5' fill='none' stroke='%2317171a' stroke-width='2.5'/%3E%3Cpath d='M28 3v8M24 7h8' stroke='%23c0261b' stroke-width='2.5'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body data-mode="assist">
   <a class="skip" href="#view" data-skip>Aller au contenu</a>
 
-  <!-- Dégradés et motifs partagés par toutes les répliques de modules -->
+  <!-- Filtres et motifs partagés par tous les dessins de modules -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <linearGradient id="g-face" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#d3d5cb"/><stop offset=".55" stop-color="#b9bcb1"/><stop offset="1" stop-color="#9fa297"/>
-      </linearGradient>
-      <radialGradient id="g-screw" cx=".35" cy=".35" r=".8">
-        <stop offset="0" stop-color="#d9dcd3"/><stop offset="1" stop-color="#74786e"/>
-      </radialGradient>
-      <radialGradient id="g-dome" cx=".38" cy=".3" r=".75">
-        <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".45"/>
-      </radialGradient>
-      <pattern id="p-hazard" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-        <rect width="14" height="14" fill="#ffb000"/><rect width="7" height="14" fill="#1b1d1a"/>
+      <filter id="sketch" x="-6%" y="-6%" width="112%" height="112%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="sketch-sm" x="-6%" y="-6%" width="112%" height="112%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="9" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <pattern id="p-hazard" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+        <rect width="9" height="9" fill="#ffffff"/><rect width="3.5" height="9" fill="#17171a"/>
       </pattern>
     </defs>
   </svg>
 
   <div class="chrome">
     <header class="topbar">
-      <a class="brand" href="#/">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="19" r="11" fill="#ffb000"/><path d="M20 10l4-4 3 3-4 4z" fill="#e9e6df"/><circle cx="27" cy="5" r="3.5" fill="#ff453a"/></svg>
-        <span>Manuel de désamorçage<small>Keep Talking and Nobody Explodes</small></span>
-      </a>
+      <p class="running-head">Keep Talking and Nobody Explodes v. 1-fr</p>
       <nav aria-label="Navigation principale">
-        <a href="#/" data-nav="home">La bombe</a>
+        <a href="#/" data-nav="home">Sommaire</a>
         <a href="#/annexes" data-nav="annexes">Annexes</a>
+        <button type="button" popovertarget="menu">Réglages</button>
       </nav>
-      <div class="prefs">
-        <div class="seg" role="group" aria-label="Façon de jouer">
-          <button type="button" data-mode-set="assist" title="Tu saisis ce qu’il décrit, la réponse s’affiche">Assistant</button>
-          <button type="button" data-mode-set="manuel" title="Les règles seules, comme sur papier : à toi de chercher">Manuel pur</button>
-        </div>
-        <button type="button" class="toggle-pref" data-pref="motion">Animations</button>
-        <button type="button" class="toggle-pref" data-pref="sound">Son</button>
-        <button type="button" class="btn newbomb" data-open-end>Nouvelle bombe</button>
-      </div>
     </header>
+
+    <div id="menu" popover>
+      <div class="menu-group" role="group" aria-label="Façon de jouer">
+        <div class="seg">
+          <button type="button" data-mode-set="assist">Assistant</button>
+          <button type="button" data-mode-set="manuel">Manuel pur</button>
+        </div>
+        <p>Assistant : tu saisis, la réponse s’écrit. Manuel pur : les pages seules, à toi de chercher.</p>
+      </div>
+      <button type="button" class="check" data-pref="motion">Animations</button>
+      <button type="button" class="check" data-pref="sound">Son</button>
+      <a href="#/guide">Avant de jouer</a>
+      <button type="button" class="btn" data-open-end>Nouvelle bombe</button>
+    </div>
 
     <details class="sheet" id="sheet" open>
       <summary><span class="sheet-title">Fiche bombe</span><span class="sheet-summary" id="sheet-summary"></span></summary>
       <div class="sheet-fields">
         <label class="field field-serial"><span>N° de série</span>
-          <input id="serial" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB1CD2">
+          <input id="serial" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
         </label>
         <div class="field" role="group" aria-label="Dernier chiffre du numéro de série"><span>Dernier chiffre</span>
           <div class="seg"><button type="button" data-bomb="serialOdd" data-val="false">Pair</button><button type="button" data-bomb="serialOdd" data-val="true">Impair</button></div>
@@ -73,14 +75,14 @@
         <div class="field" role="group" aria-label="Port parallèle"><span>Port parallèle</span>
           <div class="seg"><button type="button" data-bomb="parallel" data-val="true">Oui</button><button type="button" data-bomb="parallel" data-val="false">Non</button></div>
         </div>
-        <div class="field" role="group" aria-label="Indicateur CAR allumé"><span><b class="ind">CAR</b> allumé</span>
+        <div class="field" role="group" aria-label="Indicateur CAR allumé"><span>CAR allumé</span>
           <div class="seg"><button type="button" data-bomb="car" data-val="true">Oui</button><button type="button" data-bomb="car" data-val="false">Non</button></div>
         </div>
-        <div class="field" role="group" aria-label="Indicateur FRK allumé"><span><b class="ind">FRK</b> allumé</span>
+        <div class="field" role="group" aria-label="Indicateur FRK allumé"><span>FRK allumé</span>
           <div class="seg"><button type="button" data-bomb="frk" data-val="true">Oui</button><button type="button" data-bomb="frk" data-val="false">Non</button></div>
         </div>
         <div class="field field-strikes" role="group" aria-label="Nombre d’erreurs"><span>Erreurs</span>
-          <div class="seg"><button type="button" data-bomb="strikes" data-val="0">0</button><button type="button" data-bomb="strikes" data-val="1">✗</button><button type="button" data-bomb="strikes" data-val="2">✗✗</button></div>
+          <div class="seg"><button type="button" data-bomb="strikes" data-val="0">0</button><button type="button" data-bomb="strikes" data-val="1" aria-label="1 erreur">X</button><button type="button" data-bomb="strikes" data-val="2" aria-label="2 erreurs">XX</button></div>
         </div>
       </div>
     </details>
@@ -89,7 +91,7 @@
   <main id="view" tabindex="-1"></main>
 
   <footer>
-    <p>Projet de fan non officiel, sans lien avec Steel Crate Games. Adaptation de la notice « Manuel de désamorçage de bombe », version 1-fr, code de vérification <b>750</b> (notice officielle sur <a href="https://www.bombmanual.com">bombmanual.com</a>). Jeu et notice © Steel Crate Games. Illustrations générées avec Codex.</p>
+    <p>Projet de fan non officiel, sans lien avec Steel Crate Games. Adaptation de la notice « Manuel de désamorçage de bombe », version 1-fr, code de vérification 750 (notice officielle sur <a href="https://www.bombmanual.com">bombmanual.com</a>). Jeu et notice © Steel Crate Games. Polices Special Elite et Gochi Hand.</p>
   </footer>
 
   <dialog id="end" aria-labelledby="end-title">
@@ -104,10 +106,9 @@
       </div>
     </div>
     <div class="end-result" hidden>
-      <img alt="" width="1000" height="667">
-      <h2></h2>
+      <h2 class="stamp"></h2>
       <p></p>
-      <button type="button" class="btn big primary" data-end="cancel">C’est reparti</button>
+      <button type="button" class="btn big" data-end="cancel">C’est reparti</button>
     </div>
   </dialog>
 

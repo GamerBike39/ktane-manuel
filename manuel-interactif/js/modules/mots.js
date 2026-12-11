@@ -15,24 +15,28 @@
   ];
   const shown = (word) => (word === '' ? '(écran vide)' : KT.esc(word));
 
-  function stage(s) {
+  function stage(s, ctx) {
     const read = s.display === null ? -1 : wordsDisplay[s.display];
+    // Au crayon : l'écran à lire, puis le bouton à lire.
+    let marks = '';
+    if (!ctx.manual && read < 0) marks = KT.pencil.ring(131, 58, 108, 36);
+    else if (!ctx.manual && !s.label) marks = KT.pencil.ring(77 + (read % 2) * 108, 129 + Math.floor(read / 2) * 58, 56, 31);
     const buttons = [0, 1, 2, 3, 4, 5].map((i) => {
       const x = 28 + (i % 2) * 108;
       const y = 106 + Math.floor(i / 2) * 58;
       const active = i === read;
       return `<g class="word-key ${active ? 'is-read' : ''}">
-        <rect x="${x}" y="${y}" width="98" height="46" rx="6" fill="#ece5cf" stroke="#5d5a4c" stroke-width="2"/>
+        <rect x="${x}" y="${y}" width="98" height="46" rx="6" fill="#ffffff" stroke="#161616" stroke-width="2"/>
         ${active ? (s.label ? `<text x="${x + 49}" y="${y + 29}" text-anchor="middle" class="word-label">${KT.esc(s.label)}</text>`
-    : `<g transform="translate(${x + 49} ${y + 23})" class="eye"><path d="M-22 0C-12 -15 12 -15 22 0C12 15 -12 15 -22 0Z" fill="none" stroke="#17191c" stroke-width="3.5"/><circle r="6" fill="#17191c"/></g>`) : ''}
+    : `<g transform="translate(${x + 49} ${y + 23})" class="eye"><path d="M-22 0C-12 -15 12 -15 22 0C12 15 -12 15 -22 0Z" fill="none" stroke="#161616" stroke-width="3.5"/><circle r="6" fill="#161616"/></g>`) : ''}
       </g>`;
     }).join('');
-    const rounds = [0, 1, 2].map((i) => `<rect x="250" y="${224 - i * 34}" width="16" height="22" rx="3" fill="${i < s.round ? '#35d07f' : '#575b52'}"/>`).join('');
+    const rounds = [0, 1, 2].map((i) => `<rect x="250" y="${224 - i * 34}" width="16" height="22" rx="3" fill="${i < s.round ? '#2fb457' : '#ffffff'}"/>`).join('');
     const inner = `
-      <rect x="28" y="28" width="206" height="60" rx="6" fill="#14100e"/>
+      <rect x="28" y="28" width="206" height="60" rx="6" fill="#ffffff"/>
       <text x="131" y="68" text-anchor="middle" class="screen-word">${s.display === null ? '…' : KT.esc(s.display)}</text>
       ${buttons}
-      <rect x="244" y="150" width="28" height="108" rx="5" fill="#2b2e28"/>${rounds}`;
+      <rect x="244" y="150" width="28" height="108" rx="5" fill="#ffffff"/>${rounds}${marks}`;
     return KT.face(inner, { label: 'Module Jeux de mots : un écran et six boutons' });
   }
 
@@ -44,17 +48,16 @@
     title: 'Jeux de mots',
     kind: 'solve',
     hint: 'Un écran, six boutons avec des mots',
-    ask: ['Le mot sur l’écran (fais épeler !)', 'Puis le mot sur le bouton indiqué'],
     thumb: () => KT.thumb(
-      '<rect x="12" y="10" width="62" height="20" rx="2" fill="#14100e"/>'
-      + [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${12 + (i % 2) * 34}" y="${36 + Math.floor(i / 2) * 19}" width="30" height="14" rx="2" fill="#ece5cf" stroke="#5d5a4c"/>`).join('')
-      + '<rect x="82" y="36" width="8" height="52" fill="#2b2e28"/>',
+      '<rect x="12" y="10" width="62" height="20" rx="2" fill="#ffffff"/>'
+      + [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${12 + (i % 2) * 34}" y="${36 + Math.floor(i / 2) * 19}" width="30" height="14" rx="2" fill="#ffffff" stroke="#161616"/>`).join('')
+      + '<rect x="82" y="36" width="8" height="52" fill="#ffffff"/>',
     ),
     initial: () => ({ display: null, label: null, round: 0 }),
     stage,
     controls(s) {
       if (s.display === null) {
-        return `<h2><span class="num">1</span>Quel mot est affiché sur l’écran ?</h2>${wordGrid(DISPLAY_GROUPS, 'display', s.display)}`;
+        return `<h2><span class="num">1</span>Le mot sur l’écran (fais épeler)</h2>${wordGrid(DISPLAY_GROUPS, 'display', s.display)}`;
       }
       return `
         <p class="done-step">Écran : <b>${shown(s.display)}</b> ${KT.btn('back', null, 'Changer', { cls: 'ghost small' })}</p>
@@ -72,7 +75,6 @@
         kicker: `Liste « ${KT.esc(s.label)} »`,
         title: 'Appuie sur le premier de ces mots qu’il voit',
         body: `<ol class="word-list">${words.map((w) => `<li>${KT.esc(w)}</li>`).join('')}</ol>
-          <p class="hint">Lis-les un par un. Inutile d’aller plus loin que « ${KT.esc(s.label)} » : il est forcément sur le module.</p>
           ${KT.btn('next', null, 'Manche suivante →', { cls: 'primary', kbd: '⏎' })}`,
       };
     },

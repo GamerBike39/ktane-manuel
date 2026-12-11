@@ -4,18 +4,18 @@
   const ALL = [...new Set(keypadColumns.flat())];
   const SLOTS = [[36, 66], [154, 66], [36, 176], [154, 176]];
 
-  function stage(s) {
-    const { order } = KT.solve.keypad(s.picked);
+  function stage(s, ctx) {
+    const order = ctx.manual ? null : KT.solve.keypad(s.picked).order;
     const inner = SLOTS.map(([x, y], i) => {
       const name = s.picked[i];
       const rank = order && name ? order.indexOf(name) : -1;
       return `
-        <g class="key ${rank >= 0 ? 'is-ordered' : ''}" style="--d:${rank * 0.55}s">
-          <rect x="${x}" y="${y}" width="108" height="102" rx="8" fill="#ece5cf" stroke="#5d5a4c" stroke-width="3"/>
+        <g class="key ${rank >= 0 ? 'is-ordered' : ''}">
+          <rect x="${x}" y="${y}" width="108" height="102" rx="8" fill="#ffffff" stroke="#161616" stroke-width="3"/>
           <rect class="key-led" x="${x + 38}" y="${y + 9}" width="32" height="7" rx="3"/>
           ${name ? `<g transform="translate(${x + 19} ${y + 24}) scale(.7)" class="ink"><path d="${KT.glyphs[name]}" fill-rule="evenodd"/></g>`
-    : `<text x="${x + 54}" y="${y + 68}" text-anchor="middle" class="face-num" font-size="30">?</text>`}
-          ${rank >= 0 ? `<g class="rank"><circle cx="${x + 94}" cy="${y + 88}" r="13" fill="#17191c"/><text x="${x + 94}" y="${y + 94}" text-anchor="middle" class="face-tag">${rank + 1}</text></g>` : ''}
+    : `<text x="${x + 54}" y="${y + 68}" text-anchor="middle" font-size="30">?</text>`}
+          ${rank >= 0 ? KT.pencil.text(x + 90, y + 98, String(rank + 1), { size: 46 }) : ''}
         </g>`;
     }).join('');
     return KT.face(inner, { label: 'Clavier à quatre symboles' });
@@ -34,15 +34,14 @@
     title: 'Clavier',
     kind: 'solve',
     hint: 'Quatre touches avec des symboles étranges',
-    ask: ['Décris-moi les 4 symboles'],
     thumb: () => KT.thumb([[14, 24, 'psi'], [52, 24, 'omega'], [14, 60, 'starf'], [52, 60, 'squid']]
-      .map(([x, y, g]) => `<rect x="${x}" y="${y}" width="32" height="30" rx="3" fill="#ece5cf" stroke="#5d5a4c"/><g class="ink" transform="translate(${x + 4} ${y + 3}) scale(.24)"><path d="${KT.glyphs[g]}" fill-rule="evenodd"/></g>`).join('')),
+      .map(([x, y, g]) => `<rect x="${x}" y="${y}" width="32" height="30" rx="3" fill="#ffffff" stroke="#161616"/><g class="ink" transform="translate(${x + 4} ${y + 3}) scale(.24)"><path d="${KT.glyphs[g]}" fill-rule="evenodd"/></g>`).join('')),
     initial: () => ({ picked: [] }),
     stage,
     controls(s) {
       const { columns } = KT.solve.keypad(s.picked);
       const possible = new Set(columns.flatMap((i) => keypadColumns[i]));
-      return `<h2>Touche les 4 symboles qu’il décrit <small>${s.picked.length}/4</small></h2>
+      return `<h2>Les 4 symboles qu’il décrit <small>${s.picked.length}/4</small></h2>
         <div class="glyph-grid">${ALL.map((g) => {
     const picked = s.picked.includes(g);
     return KT.btn('toggle', g, `${KT.glyph(g)}<span>${glyphNames[g]}</span>`, {
