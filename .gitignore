@@ -1,0 +1,5 @@
+# La notice officielle appartient à Steel Crate Games : elle ne se redistribue pas ici.
+*.pdf
+
+# Réglages locaux
+.claude/
